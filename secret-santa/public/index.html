@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Тайный Санта</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Exo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08090c; --panel:#12151b; --panel2:#181c24; --line:#2a2f3a;
+  --gold:#c9a45c; --gold2:#f2d58a; --red:#b8322a; --red2:#e0473a; --green:#5bbf4a;
+  --text:#e9e4d8; --muted:#8d8a82; --wb:#a73afd; --ozon:#005bff;
+  --str:#e0473a; --agi:#5bbf4a; --int:#3fa0ff;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:"Exo 2",system-ui,sans-serif;min-height:100%;overflow-x:hidden}
+body{
+  background:
+    radial-gradient(120% 60% at 50% -10%, #3a0d0a 0%, transparent 60%),
+    radial-gradient(80% 50% at 50% 110%, #0e1f2a 0%, transparent 70%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.012) 0 2px, transparent 2px 6px),
+    var(--bg);
+  background-attachment:fixed;
+}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+#app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:18px 16px calc(170px + env(safe-area-inset-bottom))}
+h1,h2,h3,.title{font-family:"Cormorant SC",serif;letter-spacing:.04em}
+h1{font-size:34px;line-height:1;text-align:center;color:var(--gold2);text-shadow:0 0 18px rgba(201,164,92,.35),0 2px 0 #000}
+h2{font-size:24px;color:var(--gold2);margin-bottom:4px}
+.sub{color:var(--muted);font-size:14px;text-align:center;margin-top:8px}
+.ornament{display:flex;align-items:center;gap:10px;justify-content:center;margin:12px 0 18px;color:var(--gold)}
+.ornament:before,.ornament:after{content:"";height:1px;width:70px;background:linear-gradient(90deg,transparent,var(--gold))}
+.ornament:after{transform:scaleX(-1)}
+.ornament span{width:8px;height:8px;transform:rotate(45deg);border:1px solid var(--gold);background:var(--red)}
+
+.panel{position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.45)}
+.panel.gold{border-color:#5d4a26;box-shadow:inset 0 0 0 1px rgba(201,164,92,.12),0 0 30px rgba(201,164,92,.08),0 10px 30px rgba(0,0,0,.5)}
+.panel.gold:before,.panel.gold:after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--gold)}
+.panel.gold:before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.panel.gold:after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;cursor:pointer;font-family:"Exo 2";font-weight:800;font-size:16px;letter-spacing:.08em;text-transform:uppercase;
+  color:#fff;padding:16px;border-radius:4px;background:linear-gradient(180deg,#d9483b,#8e2018);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 0 rgba(0,0,0,.35),0 0 0 1px #3d0d09,0 6px 20px rgba(184,50,42,.35);text-shadow:0 1px 0 rgba(0,0,0,.5);transition:transform .1s,filter .2s}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{filter:grayscale(1) brightness(.55);cursor:default;box-shadow:0 0 0 1px #222}
+.btn.green{background:linear-gradient(180deg,#5fc54c,#2a6e1e);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -2px 0 rgba(0,0,0,.35),0 0 0 1px #102a0b,0 6px 20px rgba(91,191,74,.3)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);box-shadow:none;font-weight:600;font-size:13px;padding:12px}
+.btn.gold{background:linear-gradient(180deg,#f0d38a,#9c7631);color:#1a1206;text-shadow:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 0 1px #3a2b0e,0 6px 24px rgba(201,164,92,.35)}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,var(--bg) 60%,transparent)}
+.bottom .inner{max-width:520px;margin:0 auto;display:grid;gap:8px}
+
+/* портреты героев */
+.portrait{position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;background:radial-gradient(circle at 50% 38%,var(--c1) -40%,var(--c2) 55%,#050608 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 -30px 40px rgba(0,0,0,.7)}
+.portrait svg{position:absolute;inset:14%;width:72%;height:72%;filter:drop-shadow(0 0 10px var(--c1)) drop-shadow(0 0 2px #000)}
+.portrait:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+.attr{position:absolute;top:5px;left:5px;width:12px;height:12px;border-radius:50%;border:2px solid #000;z-index:2}
+.attr.str{background:var(--str)}.attr.agi{background:var(--agi)}.attr.int{background:var(--int)}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.hero{position:relative;cursor:pointer;border:2px solid transparent;border-radius:6px;padding:3px;background:#0d0f13;transition:border-color .2s,transform .15s}
+.hero .nm{font-size:11.5px;font-weight:700;text-align:center;margin-top:6px;line-height:1.15;min-height:27px}
+.hero .rl{font-size:10px;text-align:center;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hero.sel{border-color:var(--gold);box-shadow:0 0 18px rgba(201,164,92,.45);transform:translateY(-2px)}
+.hero.taken{cursor:default}
+.hero.taken .portrait{filter:grayscale(1) brightness(.35)}
+.hero.taken .tk{position:absolute;inset:3px 3px auto;aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:700;color:#ddd;padding:6px;z-index:3;text-shadow:0 1px 3px #000}
+.hero.mine{border-color:var(--green)}
+
+.selinfo{display:flex;gap:14px;align-items:center}
+.selinfo .portrait{width:84px;flex:none}
+.selinfo .t{font-family:"Cormorant SC";font-size:22px;color:var(--gold2)}
+.selinfo .q{font-style:italic;color:#bdb6a5;font-size:13px;margin-top:4px}
+
+label.f{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:0 0 6px}
+input,textarea{width:100%;background:#0a0c10;border:1px solid var(--line);color:var(--text);border-radius:4px;padding:13px 12px;font-family:"Exo 2";font-size:15px;outline:none;transition:border-color .2s}
+input:focus,textarea:focus{border-color:var(--gold)}
+input.bad{border-color:var(--red2)}
+.wish{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.25);margin-bottom:10px}
+.wish .h{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;letter-spacing:.06em;color:var(--gold)}
+.shop{font-size:10px;font-weight:800;padding:3px 7px;border-radius:3px;color:#fff;letter-spacing:.05em}
+.shop.wb{background:var(--wb)}.shop.ozon{background:var(--ozon)}
+
+/* лобби-драфт */
+.draft{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:4px 0 12px}
+.slot{border:1px solid var(--line);border-radius:3px;padding:2px;background:#0a0c10}
+.slot.ready{border-color:var(--green)}
+.slot .empty{aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:#3a3f4a;font-family:"Cormorant SC";font-size:22px}
+.slot .portrait svg{inset:12%;width:76%;height:76%}
+.progress{height:8px;background:#0a0c10;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold));box-shadow:0 0 12px var(--gold);transition:width .6s}
+.plist{display:grid;gap:6px}
+.prow{display:flex;align-items:center;gap:10px;padding:8px;border-radius:4px;background:rgba(0,0,0,.25);border:1px solid #1d212a}
+.prow .portrait{width:36px;flex:none}
+.prow .n{flex:1;font-weight:600;font-size:14px}
+.prow .s{font-size:12px;color:var(--muted)}
+.prow .ok{color:var(--green);font-weight:800;font-size:12px}
+.prow .x{background:none;border:1px solid #4a1a16;color:var(--red2);border-radius:3px;padding:4px 8px;font-size:11px;cursor:pointer}
+
+/* рулетка */
+.roll-wrap{position:relative;overflow:hidden;border:1px solid #5d4a26;border-radius:4px;background:#050608;padding:10px 0;margin:10px 0}
+.roll-wrap:before,.roll-wrap:after{content:"";position:absolute;top:0;bottom:0;width:60px;z-index:2;pointer-events:none}
+.roll-wrap:before{left:0;background:linear-gradient(90deg,#050608,transparent)}
+.roll-wrap:after{right:0;background:linear-gradient(-90deg,#050608,transparent)}
+.marker{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--gold2);box-shadow:0 0 12px var(--gold2);z-index:3}
+.marker:before,.marker:after{content:"";position:absolute;left:-7px;border:8px solid transparent}
+.marker:before{top:-2px;border-top-color:var(--gold2)}
+.marker:after{bottom:-2px;border-bottom-color:var(--gold2)}
+.strip{display:flex;gap:8px;will-change:transform}
+.strip .it{flex:none;width:96px}
+.strip .it .portrait{border:1px solid #222}
+.strip .it .nm{font-size:10px;text-align:center;margin-top:4px;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.reveal{text-align:center;animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.big .portrait{width:150px;margin:6px auto 12px;border:2px solid var(--gold);box-shadow:0 0 40px rgba(201,164,92,.4)}
+.target-name{font-family:"Cormorant SC";font-size:30px;color:#fff;line-height:1.05}
+.target-hero{color:var(--gold);font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
+.wl{display:grid;gap:8px;margin-top:14px;text-align:left}
+.wl a{display:flex;align-items:center;gap:10px;padding:13px;border-radius:4px;background:#0a0c10;border:1px solid var(--line);color:var(--text);text-decoration:none;font-weight:600;font-size:14px}
+.wl a .num{font-family:"Cormorant SC";font-size:20px;color:var(--gold);width:18px}
+.wl a .tt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl a:active{border-color:var(--gold)}
+
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:14px;background:#0a0c10;padding:4px;border:1px solid var(--line);border-radius:5px}
+.tabs.four{grid-template-columns:repeat(4,1fr)}.tabs.four .tab{font-size:10.5px;padding:10px 2px}
+.tab{border:0;background:none;color:var(--muted);font-family:"Exo 2";font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:10px 4px;border-radius:3px;cursor:pointer}
+.tab.on{background:linear-gradient(180deg,#2a2210,#171207);color:var(--gold2);box-shadow:inset 0 0 0 1px #5d4a26}
+
+.photo{width:100%;border-radius:4px;border:1px solid #5d4a26;display:block}
+.hall{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hall .card{background:#0a0c10;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.hall .card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.hall .card .c{padding:8px;font-size:12px}
+.hall .card .c b{display:block;font-size:13px;margin-bottom:2px}
+.hall .card .c i{color:#bdb6a5}
+.rv{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #1d212a;font-size:13px;font-weight:600}
+.rv .portrait{width:30px;flex:none}
+.rv .ar{color:var(--gold);font-size:18px}
+.rv span{flex:1}
+.note{font-size:13px;color:var(--muted);line-height:1.45}
+.center{text-align:center}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:50;background:#2a0d0a;border:1px solid var(--red2);color:#fff;padding:10px 16px;border-radius:4px;font-size:14px;max-width:90%;box-shadow:0 8px 30px rgba(0,0,0,.6);animation:pop .3s}
+.loader{margin:40vh auto 0;width:46px;height:46px;border:3px solid #222;border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:3px;background:rgba(91,191,74,.15);color:var(--green);border:1px solid rgba(91,191,74,.4)}
+.preview{position:relative;margin-bottom:10px}
+.mt{margin-top:12px}.mb{margin-bottom:12px}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="app"><div class="loader"></div></div>
+<div class="bottom" id="bottom" hidden><div class="inner" id="bottomInner"></div></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#08090c'); tg.setBackgroundColor('#08090c'); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} }
+const devUser = new URLSearchParams(location.search).get('dev');
+const haptic = (t='light') => { try { t==='ok'?tg.HapticFeedback.notificationOccurred('success'):t==='err'?tg.HapticFeedback.notificationOccurred('error'):tg.HapticFeedback.impactOccurred(t) } catch(e){} };
+
+// ---------- эмблемы героев (оригинальные) ----------
+const ICON = {
+ frost:'<g stroke="currentColor" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M32 6v52M9.5 19l45 26M9.5 45l45-26"/><path d="M25 10l7 7 7-7M25 54l7-7 7 7M10 28l9.5-2.5L17 16M54 36l-9.5 2.5L47 48M10 36l9.5 2.5L17 48M54 28l-9.5-2.5L47 16"/></g><circle cx="32" cy="32" r="5" fill="currentColor"/>',
+ ember:'<path fill="currentColor" d="M33 4c3 10-6 14-6 23 0 4 3 7 6 7-1-6 4-9 6-15 7 7 11 15 11 22 0 12-9 19-18 19S14 53 14 42c0-9 6-14 9-20 1 5 3 7 5 8-3-10 1-19 5-26z"/><path fill="#000" opacity=".35" d="M32 58c-6 0-10-5-10-10 0-6 5-9 6-14 2 4 6 5 7 9 2-2 3-4 3-7 4 4 5 8 5 12 0 6-5 10-11 10z"/>',
+ shadow:'<path fill="currentColor" d="M44 4l6 6-22 30-6-6z"/><path fill="currentColor" d="M14 38l12 12-4 4-3-3-7 7-4-4 7-7-3-3z"/><path fill="currentColor" opacity=".6" d="M20 34l10 10 3-3-10-10z"/><circle cx="8" cy="56" r="3" fill="currentColor"/>',
+ thunder:'<path fill="currentColor" d="M38 3L12 36h16l-6 25 30-36H35l9-22z"/>',
+ ranger:'<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M14 6c22 6 34 22 40 44"/><path d="M14 6L54 50" stroke-width="1.6"/><path d="M8 56L46 18"/></g><path fill="currentColor" d="M46 18l-2 9 10-11-9 2zM8 56l2-10 5 5z"/><path fill="currentColor" d="M13 49l-6-2 3-3 6 2zM17 53l2 6 3-3-2-6z"/>',
+ bone:'<path fill="currentColor" d="M32 5C19 5 10 14 10 27c0 7 3 12 7 15v8c0 2 2 4 4 4h3v-5h4v5h8v-5h4v5h3c2 0 4-2 4-4v-8c4-3 7-8 7-15C54 14 45 5 32 5z"/><g fill="#000"><ellipse cx="23" cy="29" rx="6" ry="7"/><ellipse cx="41" cy="29" rx="6" ry="7"/><path d="M32 36l-4 7h8z"/></g>',
+ star:'<path fill="currentColor" d="M32 2l5 20 17-11-11 17 20 5-20 5 11 17-17-11-5 20-5-20-17 11 11-17-20-5 20-5L10 11l17 11z"/><circle cx="32" cy="33" r="6" fill="#000" opacity=".35"/>',
+ kraken:'<g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle cx="32" cy="11" r="5"/><path d="M32 16v40M20 26h24M10 38c2 11 11 18 22 18s20-7 22-18"/></g><path fill="currentColor" d="M5 40l9-6 2 10zM59 40l-9-6-2 10z"/>',
+ rune:'<circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="32" r="19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M26 18v28M26 18l12 9-12 9M38 34l-6 12"/>',
+ blood:'<path fill="currentColor" d="M8 6c2 12 8 18 16 20-3 3-5 7-5 12 0 11 6 20 13 22 7-2 13-11 13-22 0-5-2-9-5-12 8-2 14-8 16-20-6 7-14 10-24 10S14 13 8 6z"/><g fill="#000"><path d="M22 36l8 3-1 4-7-3zM42 36l-8 3 1 4 7-3z"/></g>'
+};
+let HEROES = [];
+const H = id => HEROES.find(h => h.id === id) || { id, name: '?', c1:'#888', c2:'#222', attr:'str', role:'' };
+const portrait = (id, attr=true) => { const h = H(id); return `<div class="portrait" style="--c1:${h.c1};--c2:${h.c2};color:${h.c1}">${attr?`<i class="attr ${h.attr}"></i>`:''}<svg viewBox="0 0 64 64">${ICON[id]||''}</svg></div>`; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- API ----------
+async function api(path, body = {}) {
+  const headers = { 'Content-Type': 'application/json', 'X-Init-Data': tg ? tg.initData : '' };
+  if (devUser) headers['X-Dev-User'] = encodeURIComponent(devUser);
+  const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Ошибка');
+  return j;
+}
+function toast(msg) { haptic('err'); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
+
+// ---------- состояние ----------
+let S = null, view = null, tab = 'target', pickHero = null, editing = null, pollT = null;
+const $app = document.getElementById('app'), $bottom = document.getElementById('bottom'), $bi = document.getElementById('bottomInner');
+function bottom(html) { if (!html) { $bottom.hidden = true; $bi.innerHTML = ''; return; } $bottom.hidden = false; $bi.innerHTML = html; }
+
+async function load() {
+  try { S = await api('/api/state'); } catch (e) { return renderError(e.message); }
+  route();
+}
+function route() {
+  clearTimeout(pollT);
+  if (S.full) return renderFull();
+  const me = S.me;
+  if (editing === 'hero' || !me || !me.hero) return renderPick();
+  if (editing === 'wishes' || !me.ready) return renderWishes();
+  if (!me.drawn) { renderLobby(); pollT = setTimeout(refresh, 7000); return; }
+  renderMain(); pollT = setTimeout(refresh, 15000);
+}
+async function refresh() { try { S = await api('/api/state'); if (view !== 'rolling') route(); } catch(e) { pollT = setTimeout(refresh, 15000); } }
+
+function header(title, sub) { return `<h1>${title}</h1><div class="ornament"><span></span></div>${sub?`<div class="sub" style="margin:-8px 0 16px">${sub}</div>`:''}`; }
+
+function renderError(msg) {
+  view = 'err'; bottom();
+  $app.innerHTML = header('Тайный Санта') + `<div class="panel gold center"><p class="note">${esc(msg)}</p><p class="note mt">Игра открывается только внутри Telegram — через бота.</p></div>`;
+}
+function renderFull() {
+  view = 'full'; bottom();
+  $app.innerHTML = header('Лобби заполнено') + `<div class="panel gold center"><p class="note">Все ${S.total} героев уже в игре. Новых участников не берём — ждём следующего Нового года 🎄</p></div>`;
+}
+
+// ---------- 1. выбор героя ----------
+function renderPick() {
+  view = 'pick';
+  const mine = S.me && S.me.hero;
+  if (!pickHero) pickHero = mine || null;
+  const taken = S.takenHeroes || {};
+  $app.innerHTML = header('Выбери героя', `${S.myName}, каждый герой — только один. Свободных: ${HEROES.length - Object.keys(taken).length + (mine?1:0)}`) + `
+    <div class="panel gold mb" id="selinfo"></div>
+    <div class="grid">${HEROES.map(h => {
+      const tk = taken[h.id] && h.id !== mine;
+      return `<div class="hero ${tk?'taken':''} ${pickHero===h.id?'sel':''} ${mine===h.id?'mine':''}" data-id="${h.id}">${portrait(h.id)}${tk?`<div class="tk">${esc(taken[h.id])}</div>`:''}<div class="nm">${h.name}</div><div class="rl">${h.role}</div></div>`;
+    }).join('')}</div>`;
+  $app.querySelectorAll('.hero:not(.taken)').forEach(el => el.onclick = () => { pickHero = el.dataset.id; haptic(); renderPick(); });
+  const si = document.getElementById('selinfo');
+  if (pickHero) { const h = H(pickHero); si.innerHTML = `<div class="selinfo">${portrait(h.id)}<div><div class="t">${h.name}</div><div class="rl" style="color:var(--gold);font-size:11px;letter-spacing:.1em;text-transform:uppercase">${h.role}</div><div class="q">«${h.line}»</div></div></div>`; }
+  else si.innerHTML = `<p class="note center">Нажми на героя, чтобы посмотреть его. Потом — «Выбрать».</p>`;
+  bottom(`<button class="btn" id="go" ${pickHero?'':'disabled'}>${mine && editing ? 'Сохранить героя' : 'Выбрать героя'}</button>${editing?'<button class="btn ghost" id="back">Назад</button>':''}`);
+  document.getElementById('go').onclick = async (e) => {
+    e.target.disabled = true;
+    try { S = await api('/api/register', { hero: pickHero }); haptic('ok'); editing = null; route(); }
+    catch (er) { toast(er.message); S = await api('/api/state').catch(()=>S); if (er.message.includes('уже взял')) pickHero = null; renderPick(); }
+  };
+  const b = document.getElementById('back'); if (b) b.onclick = () => { editing = null; route(); };
+}
+
+// ---------- 2. три подарка ----------
+const shopOf = u => { try { const h = new URL(u).hostname; return /ozon\./.test(h) ? 'ozon' : /(wildberries|wb)\./.test(h) ? 'wb' : null; } catch { return null; } };
+function renderWishes() {
+  view = 'wishes';
+  const w = (S.me && S.me.wishes) || [];
+  $app.innerHTML = header('Твой вишлист', 'Три подарка с Wildberries или Ozon. Санта выберет один из них.') + `
+    <div class="panel gold mb"><div class="selinfo">${portrait(S.me.hero)}<div><div class="t">${H(S.me.hero).name}</div><div class="q">Открой товар в приложении → «Поделиться» → «Скопировать ссылку» и вставь сюда.</div></div></div></div>
+    ${[0,1,2].map(i => `<div class="wish"><div class="h">ПОДАРОК ${i+1} <span class="shop" id="sh${i}"></span></div>
+      <input id="u${i}" inputmode="url" placeholder="https://www.wildberries.ru/catalog/…" value="${esc(w[i]?.url||'')}">
+      <input id="t${i}" maxlength="60" placeholder="Что это (необязательно): «наушники», «плед»" value="${esc(w[i]?.title||'')}"></div>`).join('')}
+    <p class="note center">Подарки можно поменять и после жеребьёвки — Санта увидит свежий список.</p>`;
+  const upd = i => { const v = document.getElementById('u'+i).value.trim(), s = shopOf(v), el = document.getElementById('sh'+i); el.className = 'shop ' + (s||''); el.textContent = s==='wb'?'WILDBERRIES':s==='ozon'?'OZON':''; document.getElementById('u'+i).classList.toggle('bad', !!v && !s); };
+  [0,1,2].forEach(i => { upd(i); const inp = document.getElementById('u'+i); inp.oninput = () => upd(i);
+    inp.onpaste = () => setTimeout(() => { const m = inp.value.match(/https?:\/\/\S+/); if (m) inp.value = m[0]; upd(i); }, 0); });
+  bottom(`<button class="btn" id="go">${editing ? 'Сохранить' : 'В бой'}</button><button class="btn ghost" id="back">${editing ? 'Назад' : 'Сменить героя'}</button>`);
+  document.getElementById('go').onclick = async (e) => {
+    const wishes = [0,1,2].map(i => ({ url: document.getElementById('u'+i).value.trim(), title: document.getElementById('t'+i).value.trim() }));
+    const miss = wishes.findIndex(x => !shopOf(x.url));
+    if (miss >= 0) { document.getElementById('u'+miss).classList.add('bad'); document.getElementById('u'+miss).focus(); return toast(`Подарок ${miss+1}: вставь ссылку на Wildberries или Ozon`); }
+    e.target.disabled = true;
+    try {
+      if (tg && tg.requestWriteAccess && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9')) await new Promise(r => tg.requestWriteAccess(r));
+      S = await api('/api/register', { wishes }); haptic('ok'); editing = null; route();
+    } catch (er) { toast(er.message); e.target.disabled = false; }
+  };
+  document.getElementById('back').onclick = () => { editing = editing ? null : 'hero'; route(); };
+}
+
+// ---------- 3. лобби ----------
+function renderLobby() {
+  view = 'lobby';
+  const ready = S.players.filter(p => p.ready).length, total = S.total;
+  const slots = Array.from({ length: total }, (_, i) => S.players[i]);
+  $app.innerHTML = header('Драфт героев', ready < total ? `Ждём героев: ${ready} из ${total} готовы` : 'Все в сборе. Тяни жребий!') + `
+    <div class="draft">${slots.map(p => `<div class="slot ${p&&p.ready?'ready':''}">${p&&p.hero?portrait(p.hero,false):'<div class="empty">?</div>'}</div>`).join('')}</div>
+    <div class="progress mb"><i style="width:${ready/total*100}%"></i></div>
+    <div class="panel"><h2>Отряд</h2><div class="plist mt">${S.players.map(p => `
+      <div class="prow">${p.hero?portrait(p.hero,false):'<div class="portrait" style="width:36px;--c1:#333;--c2:#111"></div>'}
+      <div class="n">${esc(p.name)}${p.id===S.me.id?' <span class="s">(ты)</span>':''}<div class="s">${p.hero?H(p.hero).name:'выбирает героя…'}</div></div>
+      ${p.ready?'<span class="ok">ГОТОВ</span>':'<span class="s">собирает вишлист</span>'}
+      ${S.isAdmin && p.id!==S.me.id ? `<button class="x" data-kick="${p.id}">убрать</button>`:''}</div>`).join('')}
+      ${Array.from({length: total - S.players.length}, () => `<div class="prow" style="opacity:.4"><div class="portrait" style="width:36px;--c1:#333;--c2:#111"></div><div class="n s">Свободное место</div></div>`).join('')}
+    </div></div>
+    <div class="panel"><p class="note"><b style="color:var(--gold2)">Как работает жребий.</b> Все ${total} игроков встают в один общий круг в случайном порядке. Никто не вытянет сам себя, и не будет пар «я тебе — ты мне». Кому даришь — знаешь только ты.</p></div>`;
+  $app.querySelectorAll('[data-kick]').forEach(b => b.onclick = async () => { if (!confirm('Убрать игрока из лобби?')) return; try { S = await api('/api/admin/kick', { id: b.dataset.kick }); route(); } catch (e) { toast(e.message); } });
+  const can = S.phase !== 'lobby';
+  bottom(`<button class="btn gold" id="draw" ${can?'':'disabled'}>${can ? '🎲 Тянуть жребий' : `Ждём ещё ${total-ready}`}</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn ghost" id="eh">Герой</button><button class="btn ghost" id="ew">Вишлист</button></div>`);
+  document.getElementById('eh').onclick = () => { editing = 'hero'; pickHero = null; route(); };
+  document.getElementById('ew').onclick = () => { editing = 'wishes'; route(); };
+  if (can) document.getElementById('draw').onclick = doDraw;
+}
+
+// ---------- 4. жеребьёвка ----------
+async function doDraw() {
+  view = 'rolling'; clearTimeout(pollT); haptic('heavy');
+  bottom();
+  let res;
+  try { res = await api('/api/draw'); } catch (e) { toast(e.message); view = null; return route(); }
+  const targetHero = res.target.hero;
+  const pool = res.players.filter(p => p.id !== res.me.id).map(p => p.hero);
+  const items = []; for (let i = 0; i < 46; i++) items.push(pool[Math.floor(Math.random() * pool.length)]);
+  const stop = 40; items[stop] = targetHero;
+  const nameOf = h => (res.players.find(p => p.hero === h) || {}).name || '';
+  $app.innerHTML = header('Жребий брошен', 'Судьба выбирает, кому ты даришь…') + `
+    <div class="roll-wrap"><div class="marker"></div><div class="strip" id="strip">${items.map(h => `<div class="it">${portrait(h,false)}<div class="nm">${esc(nameOf(h))}</div></div>`).join('')}</div></div>`;
+  const strip = document.getElementById('strip'), W = 104, wrap = strip.parentElement.clientWidth;
+  const off = stop * W + 48 - wrap / 2 + (Math.random() * 50 - 25);
+  strip.style.transform = 'translateX(0)';
+  let last = -1; const t0 = performance.now(), D = 5600;
+  const ease = t => 1 - Math.pow(1 - t, 4);
+  (function f(now) {
+    const t = Math.min(1, (now - t0) / D), x = off * ease(t);
+    strip.style.transform = `translateX(${-x}px)`;
+    const idx = Math.floor((x + wrap / 2) / W); if (idx !== last) { last = idx; haptic('light'); }
+    if (t < 1) requestAnimationFrame(f);
+    else { haptic('ok'); S = res; setTimeout(() => { tab = 'target'; view = null; renderMain(true); }, 500); }
+  })(t0);
+}
+
+// ---------- 5. основной экран ----------
+function renderMain(fresh) {
+  view = 'main'; bottom();
+  const tabs = [['target','Цель'],['gift','Мой подарок'],['hall','Зал славы']]; if (S.reveal) tabs.push(['final','Финал']);
+  let body = '';
+  if (tab === 'target') {
+    const t = S.target;
+    body = `<div class="panel gold reveal big">${fresh?'<div class="sub" style="margin:0 0 6px">Ты — Тайный Санта для</div>':'<div class="sub" style="margin:0 0 6px">Ты даришь подарок</div>'}
+      ${portrait(t.hero)}<div class="target-name">${esc(t.name)}</div><div class="target-hero">${H(t.hero).name}</div>
+      ${t.gift ? `<div class="mt"><span class="badge">✓ Подарок получен</span></div><img class="photo mt" src="${t.gift.photo}">${t.gift.text?`<p class="note mt"><i>«${esc(t.gift.text)}»</i></p>`:''}` : ''}
+      <div class="wl">${t.wishes.map((w,i) => `<a href="${esc(w.url)}" data-link="${esc(w.url)}"><span class="num">${i+1}</span><span class="tt">${esc(w.title || (w.shop==='ozon'?'Товар на Ozon':'Товар на Wildberries'))}</span><span class="shop ${w.shop}">${w.shop==='ozon'?'OZON':'WB'}</span></a>`).join('')}</div>
+      <p class="note mt">Выбери один подарок, закажи и отправь получателю — так, чтобы он не понял, что это ты. Это секрет 🤫</p></div>`;
+  } else if (tab === 'gift') {
+    const g = S.me.gift;
+    body = g ? `<div class="panel gold center"><h2>Санта порадован</h2><img class="photo mt" src="${g.photo}">${g.text?`<p class="note mt"><i>«${esc(g.text)}»</i></p>`:''}<p class="note mt">Твой Санта уже получил это фото в боте.</p><button class="btn ghost mt" id="regift">Заменить фото</button></div>`
+      : giftForm();
+  } else if (tab === 'hall') {
+    body = S.hall.length ? `<div class="hall">${S.hall.map(h => `<div class="card"><img src="${h.photo}" loading="lazy"><div class="c"><b>${esc(h.name)}</b><span style="color:var(--gold);font-size:11px">${H(h.hero).name}</span>${h.text?`<div class="mt"><i>«${esc(h.text)}»</i></div>`:''}</div></div>`).join('')}</div>`
+      : `<div class="panel center"><p class="note">Пока никто не получил подарок. Здесь появятся фото счастливчиков.</p></div>`;
+    body = `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Вручено</h2><b style="font-family:'Cormorant SC';font-size:24px;color:var(--gold2)">${S.hall.length} / ${S.total}</b></div><div class="progress mt"><i style="width:${S.hall.length/S.total*100}%"></i></div></div>` + body;
+  } else if (tab === 'final') {
+    body = `<div class="panel gold"><h2 class="center">Кто был чьим Сантой</h2><div class="mt">${S.reveal.map(r => `<div class="rv">${portrait(r.santaHero,false)}<span>${esc(r.santa)}</span><b class="ar">➜</b>${portrait(r.toHero,false)}<span>${esc(r.to)}</span></div>`).join('')}</div></div>`;
+  }
+  $app.innerHTML = header('Тайный Санта') + `<div class="tabs ${tabs.length===4?'four':''}">${tabs.map(([k,n]) => `<button class="tab ${tab===k?'on':''}" data-t="${k}">${n}</button>`).join('')}</div>` + body +
+    (tab==='target' ? `<button class="btn ghost" id="ew">Изменить мой вишлист</button>` : '') +
+    (S.isAdmin && tab==='hall' ? `<button class="btn ghost mt" id="redraw">Админ: перезапустить жеребьёвку</button>` : '');
+  $app.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.t; haptic(); renderMain(); });
+  $app.querySelectorAll('[data-link]').forEach(a => a.onclick = (e) => { e.preventDefault(); if (tg && tg.openLink) tg.openLink(a.dataset.link); else window.open(a.dataset.link, '_blank'); });
+  const ew = document.getElementById('ew'); if (ew) ew.onclick = () => { editing = 'wishes'; route(); };
+  const rd = document.getElementById('redraw'); if (rd) rd.onclick = async () => { if (!confirm('Сбросить пары, фото и жеребьёвку для всех?')) return; try { S = await api('/api/admin/redraw'); route(); } catch (e) { toast(e.message); } };
+  const rg = document.getElementById('regift'); if (rg) rg.onclick = () => { S.me.gift = null; renderMain(); };
+  if (tab === 'gift' && !S.me.gift) bindGift();
+}
+
+function giftForm() {
+  return `<div class="panel gold"><h2 class="center">Получил подарок?</h2><p class="note center mb">Сфоткай себя с подарком — фото улетит твоему Тайному Санте. Пусть знает, что старался не зря.</p>
+    <div class="preview" id="pv"></div>
+    <input type="file" accept="image/*" capture="environment" id="cam" hidden>
+    <input type="file" accept="image/*" id="gal" hidden>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="mb"><button class="btn ghost" id="bcam">📷 Камера</button><button class="btn ghost" id="bgal">🖼 Галерея</button></div>
+    <label class="f">Пару слов Санте</label><textarea id="gt" rows="3" maxlength="300" placeholder="Спасибо, ты угадал на 100%!"></textarea>
+    <button class="btn green mt" id="send" disabled>Порадовать Санту</button></div>`;
+}
+let photoData = null;
+function bindGift() {
+  photoData = null;
+  const pick = async (f) => { if (!f) return; try { photoData = await shrink(f); document.getElementById('pv').innerHTML = `<img class="photo" src="${photoData}">`; document.getElementById('send').disabled = false; haptic(); } catch { toast('Не получилось открыть фото'); } };
+  const cam = document.getElementById('cam'), gal = document.getElementById('gal');
+  document.getElementById('bcam').onclick = () => cam.click();
+  document.getElementById('bgal').onclick = () => gal.click();
+  cam.onchange = () => pick(cam.files[0]); gal.onchange = () => pick(gal.files[0]);
+  document.getElementById('send').onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = 'Отправляем…';
+    try { S = await api('/api/gift', { image: photoData, text: document.getElementById('gt').value }); haptic('ok'); renderMain(); }
+    catch (er) { toast(er.message); e.target.disabled = false; e.target.textContent = 'Порадовать Санту'; }
+  };
+}
+function shrink(file) {
+  return new Promise((ok, fail) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const m = 1600, k = Math.min(1, m / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', .85)); };
+    img.onerror = fail; img.src = url;
+  });
+}
+
+// ---------- снег ----------
+(function snow() {
+  const c = document.getElementById('snow'), x = c.getContext('2d'); let W, Hh, P = [];
+  const rs = () => { W = c.width = innerWidth * devicePixelRatio; Hh = c.height = innerHeight * devicePixelRatio; };
+  rs(); addEventListener('resize', rs);
+  for (let i = 0; i < 70; i++) P.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.8 + .4, s: Math.random() * .0012 + .0004, w: Math.random() * 6 });
+  (function f(t) { x.clearRect(0, 0, W, Hh);
+    for (const p of P) { p.y += p.s; if (p.y > 1.02) { p.y = -.02; p.x = Math.random(); }
+      const px = (p.x + Math.sin(t / 2000 + p.w) * .01) * W, py = p.y * Hh;
+      x.fillStyle = p.r > 1.6 ? 'rgba(242,213,138,.55)' : 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(px, py, p.r * devicePixelRatio, 0, 7); x.fill(); }
+    requestAnimationFrame(f); })(0);
+})();
+
+fetch('/heroes.json').then(r => r.json()).then(h => { HEROES = h; load(); });
+</script>
+</body>
+</html>

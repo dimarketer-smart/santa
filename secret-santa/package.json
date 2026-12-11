@@ -1,0 +1,8 @@
+{
+  "name": "secret-santa-tg",
+  "version": "1.0.0",
+  "description": "Тайный Санта — Telegram Mini App на 7 игроков",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "dev": "DEV=1 node server.js" },
+  "engines": { "node": ">=18" }
+}
