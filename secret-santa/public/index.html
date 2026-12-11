@@ -82,7 +82,7 @@ input.bad{border-color:var(--red2)}
 .wish{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.25);margin-bottom:10px}
 .wish .h{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;letter-spacing:.06em;color:var(--gold)}
 .shop{font-size:10px;font-weight:800;padding:3px 7px;border-radius:3px;color:#fff;letter-spacing:.05em}
-.shop.wb{background:var(--wb)}.shop.ozon{background:var(--ozon)}
+.shop.wb{background:var(--wb)}.shop.ozon{background:var(--ozon)}.shop.insta{background:linear-gradient(45deg,#f9a825,#e1306c 50%,#833ab4)}
 
 /* лобби-драфт */
 .draft{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:4px 0 12px}
@@ -248,24 +248,24 @@ function renderPick() {
 }
 
 // ---------- 2. три подарка ----------
-const shopOf = u => { try { const h = new URL(u).hostname; return /ozon\./.test(h) ? 'ozon' : /(wildberries|wb)\./.test(h) ? 'wb' : null; } catch { return null; } };
+const shopOf = u => { try { const h = new URL(u).hostname; return /ozon\./.test(h) ? 'ozon' : /(wildberries|wb)\./.test(h) ? 'wb' : /(instagram\.com|instagr\.am)$/.test(h) ? 'insta' : null; } catch { return null; } };
 function renderWishes() {
   view = 'wishes';
   const w = (S.me && S.me.wishes) || [];
-  $app.innerHTML = header('Твой вишлист', 'Три подарка с Wildberries или Ozon. Санта выберет один из них.') + `
-    <div class="panel gold mb"><div class="selinfo">${portrait(S.me.hero)}<div><div class="t">${H(S.me.hero).name}</div><div class="q">Открой товар в приложении → «Поделиться» → «Скопировать ссылку» и вставь сюда.</div></div></div></div>
+  $app.innerHTML = header('Твой вишлист', 'Три подарка с Wildberries, Ozon или из Instagram. Санта выберет один из них.') + `
+    <div class="panel gold mb"><div class="selinfo">${portrait(S.me.hero)}<div><div class="t">${H(S.me.hero).name}</div><div class="q">Открой товар или пост в приложении → «Поделиться» → «Скопировать ссылку» и вставь сюда.</div></div></div></div>
     ${[0,1,2].map(i => `<div class="wish"><div class="h">ПОДАРОК ${i+1} <span class="shop" id="sh${i}"></span></div>
       <input id="u${i}" inputmode="url" placeholder="https://www.wildberries.ru/catalog/…" value="${esc(w[i]?.url||'')}">
       <input id="t${i}" maxlength="60" placeholder="Что это (необязательно): «наушники», «плед»" value="${esc(w[i]?.title||'')}"></div>`).join('')}
     <p class="note center">Подарки можно поменять и после жеребьёвки — Санта увидит свежий список.</p>`;
-  const upd = i => { const v = document.getElementById('u'+i).value.trim(), s = shopOf(v), el = document.getElementById('sh'+i); el.className = 'shop ' + (s||''); el.textContent = s==='wb'?'WILDBERRIES':s==='ozon'?'OZON':''; document.getElementById('u'+i).classList.toggle('bad', !!v && !s); };
+  const upd = i => { const v = document.getElementById('u'+i).value.trim(), s = shopOf(v), el = document.getElementById('sh'+i); el.className = 'shop ' + (s||''); el.textContent = s==='wb'?'WILDBERRIES':s==='ozon'?'OZON':s==='insta'?'INSTAGRAM':''; document.getElementById('u'+i).classList.toggle('bad', !!v && !s); };
   [0,1,2].forEach(i => { upd(i); const inp = document.getElementById('u'+i); inp.oninput = () => upd(i);
     inp.onpaste = () => setTimeout(() => { const m = inp.value.match(/https?:\/\/\S+/); if (m) inp.value = m[0]; upd(i); }, 0); });
   bottom(`<button class="btn" id="go">${editing ? 'Сохранить' : 'В бой'}</button><button class="btn ghost" id="back">${editing ? 'Назад' : 'Сменить героя'}</button>`);
   document.getElementById('go').onclick = async (e) => {
     const wishes = [0,1,2].map(i => ({ url: document.getElementById('u'+i).value.trim(), title: document.getElementById('t'+i).value.trim() }));
     const miss = wishes.findIndex(x => !shopOf(x.url));
-    if (miss >= 0) { document.getElementById('u'+miss).classList.add('bad'); document.getElementById('u'+miss).focus(); return toast(`Подарок ${miss+1}: вставь ссылку на Wildberries или Ozon`); }
+    if (miss >= 0) { document.getElementById('u'+miss).classList.add('bad'); document.getElementById('u'+miss).focus(); return toast(`Подарок ${miss+1}: вставь ссылку на Wildberries, Ozon или Instagram`); }
     e.target.disabled = true;
     try {
       if (tg && tg.requestWriteAccess && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9')) await new Promise(r => tg.requestWriteAccess(r));
@@ -337,7 +337,7 @@ function renderMain(fresh) {
     body = `<div class="panel gold reveal big">${fresh?'<div class="sub" style="margin:0 0 6px">Ты — Тайный Санта для</div>':'<div class="sub" style="margin:0 0 6px">Ты даришь подарок</div>'}
       ${portrait(t.hero)}<div class="target-name">${esc(t.name)}</div><div class="target-hero">${H(t.hero).name}</div>
       ${t.gift ? `<div class="mt"><span class="badge">✓ Подарок получен</span></div><img class="photo mt" src="${t.gift.photo}">${t.gift.text?`<p class="note mt"><i>«${esc(t.gift.text)}»</i></p>`:''}` : ''}
-      <div class="wl">${t.wishes.map((w,i) => `<a href="${esc(w.url)}" data-link="${esc(w.url)}"><span class="num">${i+1}</span><span class="tt">${esc(w.title || (w.shop==='ozon'?'Товар на Ozon':'Товар на Wildberries'))}</span><span class="shop ${w.shop}">${w.shop==='ozon'?'OZON':'WB'}</span></a>`).join('')}</div>
+      <div class="wl">${t.wishes.map((w,i) => `<a href="${esc(w.url)}" data-link="${esc(w.url)}"><span class="num">${i+1}</span><span class="tt">${esc(w.title || (w.shop==='ozon'?'Товар на Ozon':w.shop==='insta'?'Подарок из Instagram':'Товар на Wildberries'))}</span><span class="shop ${w.shop}">${w.shop==='ozon'?'OZON':w.shop==='insta'?'INSTA':'WB'}</span></a>`).join('')}</div>
       <p class="note mt">Выбери один подарок, закажи и отправь получателю — так, чтобы он не понял, что это ты. Это секрет 🤫</p></div>`;
   } else if (tab === 'gift') {
     const g = S.me.gift;

@@ -19,7 +19,7 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 fs.mkdirSync(PHOTO_DIR, { recursive: true });
 
 const HEROES = require('./public/heroes.json').map(h => h.id);
-const SHOP_HOSTS = ['wildberries.ru', 'wildberries.kz', 'wildberries.by', 'wb.ru', 'ozon.ru', 'ozon.kz', 'ozon.by'];
+const SHOP_HOSTS = ['wildberries.ru', 'wildberries.kz', 'wildberries.by', 'wb.ru', 'ozon.ru', 'ozon.kz', 'ozon.by', 'instagram.com', 'instagr.am'];
 
 // ---------- база ----------
 let db = { players: {}, order: [], pairs: null, drawnAt: null };
@@ -106,7 +106,7 @@ function validWish(w) {
   if (!/^https?:$/.test(u.protocol)) return null;
   const host = u.hostname.replace(/^www\./, '');
   if (!SHOP_HOSTS.some(h => host === h || host.endsWith('.' + h))) return null;
-  return { url: u.toString(), title: String(w.title || '').trim().slice(0, 60), shop: host.includes('ozon') ? 'ozon' : 'wb' };
+  return { url: u.toString(), title: String(w.title || '').trim().slice(0, 60), shop: host.includes('ozon') ? 'ozon' : host.includes('instagr') ? 'insta' : 'wb' };
 }
 
 // ---------- API ----------
@@ -132,7 +132,7 @@ const routes = {
       if (!Array.isArray(body.wishes) || body.wishes.length !== 3) throw err(400, 'Нужно ровно 3 подарка');
       const ws = body.wishes.map(validWish);
       const bad = ws.findIndex(w => !w);
-      if (bad >= 0) throw err(400, `Подарок ${bad + 1}: нужна ссылка на Wildberries или Ozon`);
+      if (bad >= 0) throw err(400, `Подарок ${bad + 1}: нужна ссылка на Wildberries, Ozon или Instagram`);
       const wasReady = readyCount();
       p.wishes = ws;
       save();
@@ -261,6 +261,19 @@ async function tgPhoto(chatId, file, caption) {
     if (!j.ok) console.warn('TG sendPhoto', j.description);
   } catch (e) { console.warn('TG sendPhoto', e.message); }
 }
+const RULES = `<b>⚔️ Правила Тайного Санты</b>
+
+<b>1. Драфт героев.</b> Открой игру и выбери героя. Каждый герой достаётся только одному — кто первый, того и тапки.
+
+<b>2. Вишлист.</b> Добавь 3 подарка ссылками с Wildberries, Ozon или Instagram. В приложении: товар или пост → «Поделиться» → «Скопировать ссылку». Список можно менять в любой момент.
+
+<b>3. Жребий.</b> Когда все ${PLAYERS} героев готовы, бот пришлёт сигнал. Жми «Тянуть жребий» — рулетка покажет, кому ты даришь. Себя вытянуть нельзя, пар «я тебе — ты мне» не бывает.
+
+<b>4. Подарок.</b> Выбери один из трёх подарков своего человека, закажи и отправь ему. Никому не говори, кто твоя цель 🤫
+
+<b>5. Порадуй Санту.</b> Получил подарок — открой вкладку «Мой подарок», сфоткай себя с ним и напиши пару слов. Фото прилетит твоему Санте.
+
+<b>6. Финал.</b> Когда подарки получат все, откроется вкладка «Финал» — там видно, кто был чьим Сантой.`;
 const openBtn = () => WEBAPP_URL ? { reply_markup: { inline_keyboard: [[{ text: '🎁 Открыть игру', web_app: { url: WEBAPP_URL } }]] } } : {};
 function broadcast(text) { db.order.forEach(id => tg('sendMessage', { chat_id: id, text, ...openBtn() })); }
 
@@ -275,7 +288,9 @@ async function botLoop() {
       offset = u.update_id + 1;
       const m = u.message;
       if (m && m.text && m.text.startsWith('/start')) {
-        tg('sendMessage', { chat_id: m.chat.id, text: `🎄 Тайный Санта на ${PLAYERS} героев.\n\n1. Выбери героя\n2. Добавь 3 подарка с Wildberries или Ozon\n3. Когда соберутся все — тяни жребий\n4. Получил подарок — сфоткай и порадуй своего Санту`, ...openBtn() });
+        tg('sendMessage', { chat_id: m.chat.id, text: `🎄 Тайный Санта на ${PLAYERS} героев.\n\n1. Выбери героя\n2. Добавь 3 подарка с Wildberries, Ozon или Instagram\n3. Когда соберутся все — тяни жребий\n4. Получил подарок — сфоткай и порадуй своего Санту\n\nПолные правила — /rules`, ...openBtn() });
+      } else if (m && m.text && m.text.startsWith('/rules')) {
+        tg('sendMessage', { chat_id: m.chat.id, parse_mode: 'HTML', text: RULES, ...openBtn() });
       }
     }
   }
